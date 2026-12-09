@@ -1,0 +1,40 @@
+name: Build IPA
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Tao thu muc ios
+        run: flutter create --platforms=ios --org com.accountzin --project-name ket_sat_neon .
+
+      - name: Xin quyen Face ID
+        run: /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string Mo khoa ket sat bang Face ID" ios/Runner/Info.plist
+
+      - name: Dat ten app
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName accountzin" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName accountzin" ios/Runner/Info.plist
+
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+
+      - name: Build khong ky
+        run: flutter build ios --release --no-codesign
+
+      - name: Dong goi IPA
+        run: |
+          mkdir Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r app.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: app.ipa
